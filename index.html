@@ -3,14 +3,1303 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1674cf" />
     <meta name="Author" content="Juan Rolo" />
-    <title>Weather</title>
+    <title>Weather — Tiempo actual</title>
+    <style>
+      :root {
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display",
+          "Segoe UI", sans-serif;
+        color: #fff;
+        background: #1674cf;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        min-width: 320px;
+      }
+
+      body {
+        --background-start: #2a9bf4;
+        --background-end: #0756ab;
+        --panel: rgba(255, 255, 255, 0.16);
+        --panel-strong: rgba(255, 255, 255, 0.22);
+        --line: rgba(255, 255, 255, 0.2);
+        --muted: rgba(255, 255, 255, 0.7);
+        --accent: #ffda7a;
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        overflow-x: hidden;
+        color: #fff;
+        background:
+          radial-gradient(circle at 15% 0%, rgba(255, 255, 255, 0.2), transparent 28rem),
+          linear-gradient(155deg, var(--background-start), var(--background-end));
+        transition: background 600ms ease;
+      }
+
+      body::before,
+      body::after {
+        position: fixed;
+        z-index: 0;
+        width: 23rem;
+        height: 23rem;
+        border-radius: 50%;
+        pointer-events: none;
+        content: "";
+        filter: blur(2px);
+        opacity: 0.25;
+      }
+
+      body::before {
+        top: 28%;
+        left: -13rem;
+        background: rgba(255, 255, 255, 0.18);
+      }
+
+      body::after {
+        right: -12rem;
+        bottom: -7rem;
+        background: var(--accent);
+        opacity: 0.12;
+      }
+
+      body[data-theme="clear"] {
+        --background-start: #35a9f5;
+        --background-end: #0754aa;
+        --accent: #ffdc7a;
+      }
+
+      body[data-theme="cloudy"] {
+        --background-start: #728da9;
+        --background-end: #344b69;
+        --accent: #d6e5f4;
+      }
+
+      body[data-theme="rain"] {
+        --background-start: #416d9a;
+        --background-end: #172f54;
+        --accent: #a9d8ff;
+      }
+
+      body[data-theme="storm"] {
+        --background-start: #59617e;
+        --background-end: #1c203b;
+        --accent: #e2c7ff;
+      }
+
+      body[data-theme="snow"] {
+        --background-start: #a8d1e8;
+        --background-end: #527dba;
+        --accent: #fff;
+      }
+
+      body[data-theme="mist"] {
+        --background-start: #879ca8;
+        --background-end: #4c6275;
+        --accent: #e1edf0;
+      }
+
+      body[data-theme="night"] {
+        --background-start: #1f3b73;
+        --background-end: #080e29;
+        --panel: rgba(24, 44, 91, 0.56);
+        --panel-strong: rgba(47, 74, 133, 0.6);
+        --line: rgba(202, 222, 255, 0.16);
+        --accent: #b9d1ff;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      .weather-app {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 28px 18px 48px;
+      }
+
+      .app-shell {
+        width: min(100%, 570px);
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 24px;
+      }
+
+      .brand {
+        display: inline-flex;
+        gap: 12px;
+        align-items: center;
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .brand-icon {
+        display: grid;
+        width: 44px;
+        height: 44px;
+        place-items: center;
+        border: 1px solid rgba(255, 255, 255, 0.26);
+        border-radius: 15px;
+        background: rgba(255, 255, 255, 0.14);
+        box-shadow: 0 8px 25px rgba(0, 20, 70, 0.12);
+        backdrop-filter: blur(12px);
+      }
+
+      .brand-icon svg {
+        width: 25px;
+        height: 25px;
+        color: var(--accent);
+      }
+
+      .brand-copy {
+        display: grid;
+        gap: 1px;
+      }
+
+      .brand-kicker {
+        color: rgba(255, 255, 255, 0.63);
+        font-size: 0.63rem;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+      }
+
+      .brand-copy strong {
+        font-size: 1.35rem;
+        font-weight: 650;
+        letter-spacing: -0.035em;
+      }
+
+      .unit-toggle {
+        min-width: 54px;
+        padding: 9px 13px;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        border-radius: 14px;
+        color: #fff;
+        background: rgba(255, 255, 255, 0.12);
+        box-shadow: 0 8px 24px rgba(0, 20, 70, 0.1);
+        backdrop-filter: blur(12px);
+        transition:
+          transform 180ms ease,
+          background 180ms ease;
+      }
+
+      .unit-toggle:hover {
+        background: rgba(255, 255, 255, 0.2);
+        transform: translateY(-1px);
+      }
+
+      .unit-toggle:focus-visible,
+      .search-button:focus-visible,
+      .recent-city:focus-visible {
+        outline: 3px solid rgba(255, 224, 135, 0.85);
+        outline-offset: 3px;
+      }
+
+      .search-form {
+        margin-bottom: 12px;
+      }
+
+      .search-wrap {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        padding: 6px 6px 6px 16px;
+        border: 1px solid rgba(255, 255, 255, 0.23);
+        border-radius: 19px;
+        background: rgba(255, 255, 255, 0.15);
+        box-shadow: 0 14px 35px rgba(0, 24, 76, 0.14);
+        backdrop-filter: blur(18px);
+        transition:
+          border-color 180ms ease,
+          background 180ms ease;
+      }
+
+      .search-wrap:focus-within {
+        border-color: rgba(255, 255, 255, 0.55);
+        background: rgba(255, 255, 255, 0.21);
+      }
+
+      .search-icon {
+        flex: 0 0 auto;
+        width: 20px;
+        height: 20px;
+        color: rgba(255, 255, 255, 0.74);
+      }
+
+      .search-input {
+        min-width: 0;
+        flex: 1;
+        border: 0;
+        outline: 0;
+        color: #fff;
+        background: transparent;
+        font-size: 1rem;
+      }
+
+      .search-input::placeholder {
+        color: rgba(255, 255, 255, 0.64);
+      }
+
+      .search-button {
+        display: inline-flex;
+        flex: 0 0 auto;
+        gap: 7px;
+        align-items: center;
+        padding: 11px 16px;
+        border: 0;
+        border-radius: 14px;
+        color: #15355f;
+        background: #fff;
+        box-shadow: 0 7px 16px rgba(0, 24, 76, 0.12);
+        font-size: 0.9rem;
+        font-weight: 700;
+        transition:
+          transform 180ms ease,
+          box-shadow 180ms ease,
+          opacity 180ms ease;
+      }
+
+      .search-button svg {
+        width: 16px;
+        height: 16px;
+      }
+
+      .search-button:hover {
+        box-shadow: 0 10px 20px rgba(0, 24, 76, 0.18);
+        transform: translateY(-1px);
+      }
+
+      .search-button:disabled {
+        cursor: wait;
+        opacity: 0.65;
+        transform: none;
+      }
+
+      .recent-searches {
+        display: flex;
+        gap: 9px;
+        align-items: center;
+        min-height: 29px;
+        margin: 2px 3px 17px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+
+      .recent-searches::-webkit-scrollbar {
+        display: none;
+      }
+
+      .recent-label {
+        flex: 0 0 auto;
+        color: rgba(255, 255, 255, 0.6);
+        font-size: 0.72rem;
+        font-weight: 650;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      .recent-list {
+        display: flex;
+        gap: 7px;
+      }
+
+      .recent-city {
+        padding: 5px 10px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 999px;
+        color: rgba(255, 255, 255, 0.88);
+        background: rgba(255, 255, 255, 0.1);
+        font-size: 0.78rem;
+        white-space: nowrap;
+        transition:
+          background 180ms ease,
+          transform 180ms ease;
+      }
+
+      .recent-city:hover {
+        background: rgba(255, 255, 255, 0.19);
+        transform: translateY(-1px);
+      }
+
+      .status {
+        min-height: 0;
+        margin: 10px 4px 14px;
+        color: rgba(255, 255, 255, 0.9);
+        font-size: 0.87rem;
+      }
+
+      .status.error {
+        padding: 11px 14px;
+        border: 1px solid rgba(255, 181, 181, 0.4);
+        border-radius: 13px;
+        color: #fff1f1;
+        background: rgba(121, 21, 44, 0.28);
+      }
+
+      .status.loading {
+        display: flex;
+        gap: 9px;
+        align-items: center;
+      }
+
+      .status.loading::before {
+        width: 12px;
+        height: 12px;
+        border: 2px solid rgba(255, 255, 255, 0.35);
+        border-top-color: #fff;
+        border-radius: 50%;
+        content: "";
+        animation: spin 750ms linear infinite;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .empty-state {
+        padding: 65px 24px 70px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 30px;
+        background: rgba(255, 255, 255, 0.1);
+        text-align: center;
+        box-shadow: 0 18px 50px rgba(0, 23, 71, 0.1);
+        backdrop-filter: blur(16px);
+      }
+
+      .empty-illustration {
+        width: 98px;
+        height: 98px;
+        margin-bottom: 17px;
+        color: var(--accent);
+        filter: drop-shadow(0 10px 16px rgba(0, 28, 93, 0.15));
+      }
+
+      .empty-state h2 {
+        margin: 0 0 8px;
+        font-size: 1.35rem;
+        letter-spacing: -0.03em;
+      }
+
+      .empty-state p {
+        max-width: 290px;
+        margin: 0 auto;
+        color: var(--muted);
+        font-size: 0.93rem;
+        line-height: 1.5;
+      }
+
+      .hero-card,
+      .detail-card {
+        border: 1px solid var(--line);
+        background: var(--panel);
+        box-shadow: 0 19px 55px rgba(0, 23, 71, 0.15);
+        backdrop-filter: blur(20px);
+      }
+
+      .hero-card {
+        position: relative;
+        overflow: hidden;
+        padding: 24px 24px 17px;
+        border-radius: 30px;
+      }
+
+      .hero-card::after {
+        position: absolute;
+        right: -75px;
+        bottom: -100px;
+        width: 245px;
+        height: 245px;
+        border-radius: 50%;
+        background: var(--accent);
+        content: "";
+        opacity: 0.1;
+        pointer-events: none;
+      }
+
+      .hero-card-header,
+      .hero-content,
+      .hero-footer {
+        position: relative;
+        z-index: 1;
+      }
+
+      .hero-card-header {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+        justify-content: space-between;
+      }
+
+      .location-line {
+        display: flex;
+        gap: 7px;
+        align-items: center;
+      }
+
+      .location-pin {
+        display: grid;
+        width: 26px;
+        height: 26px;
+        place-items: center;
+        border-radius: 9px;
+        color: var(--accent);
+        background: rgba(255, 255, 255, 0.13);
+      }
+
+      .location-pin svg {
+        width: 15px;
+        height: 15px;
+      }
+
+      .location-line h2 {
+        max-width: 250px;
+        margin: 0;
+        overflow: hidden;
+        font-size: 1.35rem;
+        font-weight: 650;
+        letter-spacing: -0.035em;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .country-tag {
+        padding: 3px 6px;
+        border-radius: 6px;
+        color: rgba(255, 255, 255, 0.75);
+        background: rgba(255, 255, 255, 0.1);
+        font-size: 0.65rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+      }
+
+      .local-date {
+        margin: 5px 0 0 33px;
+        color: var(--muted);
+        font-size: 0.78rem;
+        text-transform: capitalize;
+      }
+
+      .condition-pill {
+        display: inline-flex;
+        flex: 0 0 auto;
+        gap: 6px;
+        align-items: center;
+        padding: 7px 10px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 999px;
+        color: rgba(255, 255, 255, 0.84);
+        background: rgba(255, 255, 255, 0.1);
+        font-size: 0.72rem;
+        font-weight: 650;
+      }
+
+      .condition-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 8px var(--accent);
+      }
+
+      .hero-content {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 225px;
+        padding: 22px 4px 12px;
+      }
+
+      .temperature-line {
+        display: flex;
+        align-items: flex-start;
+        line-height: 0.85;
+      }
+
+      .temperature {
+        font-size: clamp(5.5rem, 22vw, 8rem);
+        font-weight: 200;
+        letter-spacing: -0.1em;
+      }
+
+      .temperature-symbol {
+        margin: 8px 0 0 7px;
+        color: var(--accent);
+        font-size: 2.4rem;
+        font-weight: 300;
+      }
+
+      .description {
+        margin: 21px 0 0;
+        color: #fff;
+        font-size: 1.02rem;
+        font-weight: 550;
+        text-transform: capitalize;
+      }
+
+      .high-low {
+        margin: 7px 0 0;
+        color: var(--muted);
+        font-size: 0.83rem;
+      }
+
+      .weather-visual {
+        position: relative;
+        display: grid;
+        width: 165px;
+        height: 165px;
+        flex: 0 0 165px;
+        place-items: center;
+      }
+
+      .weather-glow {
+        position: absolute;
+        width: 135px;
+        height: 135px;
+        border-radius: 50%;
+        background: var(--accent);
+        filter: blur(27px);
+        opacity: 0.22;
+      }
+
+      .weather-icon {
+        position: relative;
+        z-index: 1;
+        width: 155px;
+        height: 155px;
+        object-fit: contain;
+        filter: drop-shadow(0 15px 14px rgba(0, 23, 71, 0.23));
+      }
+
+      .hero-footer {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 15px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.76rem;
+      }
+
+      .update-label {
+        display: inline-flex;
+        gap: 7px;
+        align-items: center;
+      }
+
+      .update-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #7effc0;
+        box-shadow: 0 0 8px #7effc0;
+      }
+
+      .details-heading {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin: 26px 4px 12px;
+      }
+
+      .details-heading h3 {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+      }
+
+      .details-heading span {
+        color: var(--muted);
+        font-size: 0.73rem;
+      }
+
+      .details-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+
+      .detail-card {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        min-height: 82px;
+        padding: 14px;
+        border-radius: 20px;
+      }
+
+      .detail-icon {
+        display: grid;
+        width: 35px;
+        height: 35px;
+        flex: 0 0 35px;
+        place-items: center;
+        border-radius: 12px;
+        color: var(--accent);
+        background: rgba(255, 255, 255, 0.12);
+      }
+
+      .detail-icon svg {
+        width: 18px;
+        height: 18px;
+      }
+
+      .detail-copy {
+        min-width: 0;
+      }
+
+      .detail-copy span {
+        display: block;
+        margin-bottom: 4px;
+        overflow: hidden;
+        color: var(--muted);
+        font-size: 0.72rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .detail-copy strong {
+        display: block;
+        overflow: hidden;
+        font-size: 0.94rem;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .app-footer {
+        margin-top: 25px;
+        color: rgba(255, 255, 255, 0.52);
+        font-size: 0.72rem;
+        text-align: center;
+      }
+
+      .app-footer a {
+        color: inherit;
+      }
+
+      @media (max-width: 480px) {
+        .weather-app {
+          padding: 22px 13px 35px;
+        }
+
+        .topbar {
+          margin-bottom: 19px;
+        }
+
+        .search-button {
+          padding: 11px 13px;
+        }
+
+        .search-button svg {
+          display: none;
+        }
+
+        .hero-card {
+          padding: 20px 17px 15px;
+          border-radius: 25px;
+        }
+
+        .hero-card-header {
+          gap: 8px;
+        }
+
+        .condition-pill {
+          max-width: 105px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .hero-content {
+          min-height: 190px;
+          padding-top: 16px;
+        }
+
+        .temperature {
+          font-size: 5.2rem;
+        }
+
+        .temperature-symbol {
+          margin-top: 6px;
+          font-size: 2rem;
+        }
+
+        .weather-visual {
+          width: 125px;
+          height: 125px;
+          flex-basis: 125px;
+        }
+
+        .weather-icon {
+          width: 125px;
+          height: 125px;
+        }
+
+        .weather-glow {
+          width: 105px;
+          height: 105px;
+        }
+
+        .details-grid {
+          gap: 8px;
+        }
+
+        .detail-card {
+          gap: 9px;
+          padding: 11px;
+        }
+
+        .detail-icon {
+          width: 31px;
+          height: 31px;
+          flex-basis: 31px;
+          border-radius: 10px;
+        }
+
+        .detail-copy strong {
+          font-size: 0.83rem;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+        }
+      }
+    </style>
   </head>
-  <body>
-    <form action="/" method="POST">
-      <label for="cityInput">City Name: </label>
-      <input id="cityInput" type="text" name="cityName" />
-      <button>GO</button>
-    </form>
+  <body data-theme="clear">
+    <main class="weather-app">
+      <div class="app-shell">
+        <header class="topbar">
+          <a class="brand" href="/" aria-label="Weather, inicio">
+            <span class="brand-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <circle cx="12" cy="12" r="3.3" fill="currentColor" stroke="none" />
+                <path stroke-linecap="round" d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" />
+              </svg>
+            </span>
+            <span class="brand-copy">
+              <span class="brand-kicker">CLIMA ACTUAL</span>
+              <strong>Weather</strong>
+            </span>
+          </a>
+          <button id="unitToggle" class="unit-toggle" type="button" aria-label="Cambiar unidad de temperatura">
+            °C
+          </button>
+        </header>
+
+        <form id="searchForm" class="search-form" role="search">
+          <div class="search-wrap">
+            <svg class="search-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="10.8" cy="10.8" r="6.8" />
+              <path stroke-linecap="round" d="m16 16 5 5" />
+            </svg>
+            <label class="sr-only" for="cityInput">Buscar ciudad</label>
+            <input
+              id="cityInput"
+              class="search-input"
+              type="search"
+              name="cityName"
+              placeholder="Buscar una ciudad..."
+              autocomplete="off"
+              spellcheck="false"
+              required
+            />
+            <button id="searchButton" class="search-button" type="submit">
+              <span>Buscar</span>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h13M13 6l6 6-6 6" />
+              </svg>
+            </button>
+          </div>
+        </form>
+
+        <div id="recentSearches" class="recent-searches" hidden>
+          <span class="recent-label">Recientes</span>
+          <div id="recentList" class="recent-list"></div>
+        </div>
+
+        <div id="status" class="status" role="status" aria-live="polite" hidden></div>
+
+        <section id="emptyState" class="empty-state" aria-label="Buscar el tiempo">
+          <svg class="empty-illustration" aria-hidden="true" viewBox="0 0 120 120" fill="none">
+            <circle cx="61" cy="51" r="22" fill="currentColor" opacity=".92" />
+            <path d="M61 14v10M61 78v10M24 51h10M88 51h10M35 25l7 7M80 70l7 7M35 77l7-7M80 32l7-7" stroke="currentColor" stroke-linecap="round" stroke-width="5" />
+            <path d="M33 87.5c0-8.6 7-15.5 15.5-15.5 3.1 0 6 .9 8.4 2.5A19.5 19.5 0 0 1 74 66c10.8 0 19.5 8.7 19.5 19.5 0 .7 0 1.4-.1 2H33Z" fill="#fff" opacity=".8" />
+          </svg>
+          <h2>¿Qué tiempo hace?</h2>
+          <p>Busca una ciudad para consultar la temperatura y las condiciones actuales.</p>
+        </section>
+
+        <section id="weatherPanel" class="weather-panel" aria-live="polite" hidden>
+          <article class="hero-card">
+            <div class="hero-card-header">
+              <div>
+                <div class="location-line">
+                  <span class="location-pin" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M20 10.5c0 5.5-8 11-8 11s-8-5.5-8-11a8 8 0 1 1 16 0Z" />
+                      <circle cx="12" cy="10.5" r="2.5" />
+                    </svg>
+                  </span>
+                  <h2 id="cityName">—</h2>
+                  <span id="countryName" class="country-tag"></span>
+                </div>
+                <p id="localDate" class="local-date">—</p>
+              </div>
+              <div class="condition-pill">
+                <span class="condition-dot" aria-hidden="true"></span>
+                <span id="conditionText">—</span>
+              </div>
+            </div>
+
+            <div class="hero-content">
+              <div class="temperature-copy">
+                <div class="temperature-line">
+                  <span id="temperature" class="temperature">—</span>
+                  <span class="temperature-symbol">°</span>
+                </div>
+                <p id="description" class="description">—</p>
+                <p id="highLow" class="high-low">—</p>
+              </div>
+              <div class="weather-visual" aria-hidden="true">
+                <div class="weather-glow"></div>
+                <img id="weatherIcon" class="weather-icon" alt="" />
+              </div>
+            </div>
+
+            <div class="hero-footer">
+              <span class="update-label">
+                <span class="update-dot" aria-hidden="true"></span>
+                <span id="updatedAt">—</span>
+              </span>
+              <span id="feelsLike">—</span>
+            </div>
+          </article>
+
+          <div class="details-heading">
+            <h3>Detalles</h3>
+            <span>Condiciones actuales</span>
+          </div>
+
+          <div class="details-grid">
+            <article class="detail-card">
+              <div class="detail-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path stroke-linecap="round" d="M12 3v11.2M12 3a3 3 0 0 0-3 3v8.2a5 5 0 1 0 6 0V6a3 3 0 0 0-3-3Z" />
+                  <path stroke-linecap="round" d="M12 18v.1" />
+                </svg>
+              </div>
+              <div class="detail-copy">
+                <span>Sensación térmica</span>
+                <strong id="feelsLikeDetail">—</strong>
+              </div>
+            </article>
+
+            <article class="detail-card">
+              <div class="detail-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 3.5s6 6.1 6 10.7a6 6 0 0 1-12 0C6 9.6 12 3.5 12 3.5Z" />
+                  <path stroke-linecap="round" d="M9.5 15.5c.4 1.2 1.3 1.9 2.7 2" />
+                </svg>
+              </div>
+              <div class="detail-copy">
+                <span>Humedad</span>
+                <strong id="humidity">—</strong>
+              </div>
+            </article>
+
+            <article class="detail-card">
+              <div class="detail-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path stroke-linecap="round" d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8a3 3 0 1 0-3 3" />
+                </svg>
+              </div>
+              <div class="detail-copy">
+                <span>Viento</span>
+                <strong id="wind">—</strong>
+              </div>
+            </article>
+
+            <article class="detail-card">
+              <div class="detail-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.5 12s3.5-5 9.5-5 9.5 5 9.5 5-3.5 5-9.5 5-9.5-5-9.5-5Z" />
+                  <circle cx="12" cy="12" r="2.4" />
+                </svg>
+              </div>
+              <div class="detail-copy">
+                <span>Visibilidad</span>
+                <strong id="visibility">—</strong>
+              </div>
+            </article>
+
+            <article class="detail-card">
+              <div class="detail-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path stroke-linecap="round" d="M4 19.5h16M6.5 16V9.5a5.5 5.5 0 0 1 11 0V16M4 16h16" />
+                  <path stroke-linecap="round" d="M12 9v3" />
+                </svg>
+              </div>
+              <div class="detail-copy">
+                <span>Presión</span>
+                <strong id="pressure">—</strong>
+              </div>
+            </article>
+
+            <article class="detail-card">
+              <div class="detail-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none" />
+                  <path stroke-linecap="round" d="M12 2.5v3M12 18.5v3M3.5 12h3M17.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1" />
+                </svg>
+              </div>
+              <div class="detail-copy">
+                <span>Amanecer / anochecer</span>
+                <strong id="sunTimes">—</strong>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <footer class="app-footer">
+          Datos meteorológicos de
+          <a href="https://openweathermap.org/" target="_blank" rel="noreferrer">OpenWeather</a>
+        </footer>
+      </div>
+    </main>
+
+    <script>
+      const searchForm = document.querySelector("#searchForm");
+      const cityInput = document.querySelector("#cityInput");
+      const searchButton = document.querySelector("#searchButton");
+      const statusMessage = document.querySelector("#status");
+      const emptyState = document.querySelector("#emptyState");
+      const weatherPanel = document.querySelector("#weatherPanel");
+      const recentSearches = document.querySelector("#recentSearches");
+      const recentList = document.querySelector("#recentList");
+      const unitToggle = document.querySelector("#unitToggle");
+      const recentStorageKey = "weather-recent-cities";
+
+      const cityName = document.querySelector("#cityName");
+      const countryName = document.querySelector("#countryName");
+      const localDate = document.querySelector("#localDate");
+      const conditionText = document.querySelector("#conditionText");
+      const temperature = document.querySelector("#temperature");
+      const description = document.querySelector("#description");
+      const highLow = document.querySelector("#highLow");
+      const weatherIcon = document.querySelector("#weatherIcon");
+      const updatedAt = document.querySelector("#updatedAt");
+      const feelsLike = document.querySelector("#feelsLike");
+      const feelsLikeDetail = document.querySelector("#feelsLikeDetail");
+      const humidity = document.querySelector("#humidity");
+      const wind = document.querySelector("#wind");
+      const visibility = document.querySelector("#visibility");
+      const pressure = document.querySelector("#pressure");
+      const sunTimes = document.querySelector("#sunTimes");
+
+      let currentWeather = null;
+      let unit = "metric";
+
+      try {
+        unit = localStorage.getItem("weather-unit") || "metric";
+      } catch (error) {
+        // El almacenamiento puede estar bloqueado; la app sigue funcionando.
+      }
+
+      function setStatus(message, type = "") {
+        statusMessage.textContent = message;
+        statusMessage.className = `status ${type}`.trim();
+        statusMessage.hidden = !message;
+      }
+
+      function titleCase(value = "") {
+        return value
+          .toLowerCase()
+          .replace(/\b\w/g, (letter) => letter.toUpperCase());
+      }
+
+      function temperatureInCurrentUnit(celsius) {
+        return unit === "metric" ? celsius : celsius * 1.8 + 32;
+      }
+
+      function formatTemperature(celsius) {
+        if (!Number.isFinite(Number(celsius))) {
+          return "—";
+        }
+
+        return `${Math.round(temperatureInCurrentUnit(Number(celsius)))}°`;
+      }
+
+      function formatWind(speedInMetersPerSecond, direction) {
+        const speed =
+          unit === "metric"
+            ? Number(speedInMetersPerSecond) * 3.6
+            : Number(speedInMetersPerSecond) * 2.23694;
+        const unitLabel = unit === "metric" ? "km/h" : "mph";
+        const directions = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
+        const cardinal =
+          directions[Math.round((Number(direction) || 0) / 45) % directions.length];
+
+        return `${Math.round(speed)} ${unitLabel} · ${cardinal}`;
+      }
+
+      function formatVisibility(meters) {
+        if (!Number.isFinite(Number(meters))) {
+          return "—";
+        }
+
+        if (unit === "metric") {
+          return `${(Number(meters) / 1000).toFixed(1)} km`;
+        }
+
+        return `${(Number(meters) / 1609.34).toFixed(1)} mi`;
+      }
+
+      function formatTime(timestamp, timezoneOffset) {
+        if (!Number.isFinite(Number(timestamp))) {
+          return "—";
+        }
+
+        const date = new Date((Number(timestamp) + Number(timezoneOffset || 0)) * 1000);
+        return date.toISOString().slice(11, 16);
+      }
+
+      function formatDate(timestamp, timezoneOffset) {
+        if (!Number.isFinite(Number(timestamp))) {
+          return "Tiempo local";
+        }
+
+        const date = new Date((Number(timestamp) + Number(timezoneOffset || 0)) * 1000);
+        return new Intl.DateTimeFormat("es-ES", {
+          day: "numeric",
+          month: "long",
+          timeZone: "UTC",
+          weekday: "long",
+        }).format(date);
+      }
+
+      function updateUnitToggle() {
+        unitToggle.textContent = unit === "metric" ? "°C" : "°F";
+        unitToggle.title =
+          unit === "metric" ? "Cambiar a Fahrenheit" : "Cambiar a Celsius";
+      }
+
+      function setWeatherTheme(weather) {
+        const icon = weather.icon || "";
+        const id = Number(weather.weatherId);
+        let theme = "cloudy";
+
+        if (icon.endsWith("n")) {
+          theme = "night";
+        } else if (id >= 200 && id < 300) {
+          theme = "storm";
+        } else if (id >= 300 && id < 600) {
+          theme = "rain";
+        } else if (id >= 600 && id < 700) {
+          theme = "snow";
+        } else if (id >= 700 && id < 800) {
+          theme = "mist";
+        } else if (id === 800) {
+          theme = "clear";
+        }
+
+        document.body.dataset.theme = theme;
+      }
+
+      function renderWeather(weather) {
+        currentWeather = weather;
+        setWeatherTheme(weather);
+
+        cityName.textContent = weather.city || "Ciudad desconocida";
+        countryName.textContent = weather.country || "";
+        localDate.textContent = formatDate(weather.updatedAt, weather.timezone);
+        conditionText.textContent = titleCase(weather.condition || weather.description);
+        temperature.textContent = Number.isFinite(Number(weather.temp))
+          ? Math.round(temperatureInCurrentUnit(Number(weather.temp)))
+          : "—";
+        description.textContent = titleCase(weather.description || weather.condition);
+        highLow.textContent = `Máx ${formatTemperature(weather.tempMax)} · Mín ${formatTemperature(weather.tempMin)}`;
+        weatherIcon.src = `https://openweathermap.org/img/wn/${weather.icon}@4x.png`;
+        weatherIcon.alt = titleCase(weather.description || "Condición meteorológica");
+        updatedAt.textContent = `Actualizado a las ${formatTime(weather.updatedAt, weather.timezone)}`;
+        feelsLike.textContent = `Sensación de ${formatTemperature(weather.feelsLike)}`;
+
+        feelsLikeDetail.textContent = formatTemperature(weather.feelsLike);
+        humidity.textContent = Number.isFinite(Number(weather.humidity))
+          ? `${Math.round(Number(weather.humidity))}%`
+          : "—";
+        wind.textContent = formatWind(weather.windSpeed, weather.windDirection);
+        visibility.textContent = formatVisibility(weather.visibility);
+        pressure.textContent = Number.isFinite(Number(weather.pressure))
+          ? `${Math.round(Number(weather.pressure))} hPa`
+          : "—";
+        sunTimes.textContent = `${formatTime(weather.sunrise, weather.timezone)} / ${formatTime(weather.sunset, weather.timezone)}`;
+
+        weatherPanel.hidden = false;
+        emptyState.hidden = true;
+      }
+
+      function getRecentCities() {
+        try {
+          const cities = JSON.parse(localStorage.getItem(recentStorageKey) || "[]");
+          return Array.isArray(cities) ? cities : [];
+        } catch (error) {
+          return [];
+        }
+      }
+
+      function saveRecentCity(city) {
+        const cities = getRecentCities().filter(
+          (savedCity) => savedCity.toLowerCase() !== city.toLowerCase()
+        );
+
+        cities.unshift(city);
+
+        try {
+          localStorage.setItem(recentStorageKey, JSON.stringify(cities.slice(0, 4)));
+        } catch (error) {
+          // La búsqueda actual no depende de poder guardar el historial.
+        }
+      }
+
+      function renderRecentCities() {
+        const cities = getRecentCities();
+        recentList.replaceChildren(
+          ...cities.map((city) => {
+            const button = document.createElement("button");
+            button.className = "recent-city";
+            button.type = "button";
+            button.dataset.city = city;
+            button.textContent = city;
+            return button;
+          })
+        );
+        recentSearches.hidden = cities.length === 0;
+      }
+
+      async function loadWeather(city, remember = true) {
+        const query = city.trim();
+
+        if (!query) {
+          setStatus("Escribe el nombre de una ciudad.", "error");
+          cityInput.focus();
+          return;
+        }
+
+        searchButton.disabled = true;
+        searchForm.setAttribute("aria-busy", "true");
+        setStatus("Consultando las condiciones actuales...", "loading");
+
+        try {
+          const response = await fetch(`/api/weather?city=${encodeURIComponent(query)}`, {
+            headers: { Accept: "application/json" },
+          });
+          const data = await response.json().catch(() => ({}));
+
+          if (!response.ok) {
+            throw new Error(data.message || "No se pudo encontrar esa ciudad.");
+          }
+
+          renderWeather(data);
+          cityInput.value = data.city || query;
+
+          if (remember) {
+            saveRecentCity(data.city || query);
+            renderRecentCities();
+          }
+
+          const url = new URL(window.location.href);
+          url.searchParams.set("city", data.city || query);
+          window.history.replaceState({}, "", url);
+          setStatus("");
+        } catch (error) {
+          setStatus(error.message || "No se pudo consultar el tiempo.", "error");
+        } finally {
+          searchButton.disabled = false;
+          searchForm.removeAttribute("aria-busy");
+        }
+      }
+
+      searchForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        loadWeather(cityInput.value);
+      });
+
+      recentList.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-city]");
+        if (!button) {
+          return;
+        }
+
+        cityInput.value = button.dataset.city;
+        loadWeather(button.dataset.city);
+      });
+
+      unitToggle.addEventListener("click", () => {
+        unit = unit === "metric" ? "imperial" : "metric";
+        updateUnitToggle();
+
+        try {
+          localStorage.setItem("weather-unit", unit);
+        } catch (error) {
+          // La conversión sigue funcionando aunque no haya almacenamiento.
+        }
+
+        if (currentWeather) {
+          renderWeather(currentWeather);
+        }
+      });
+
+      updateUnitToggle();
+      renderRecentCities();
+
+      const initialCity = new URLSearchParams(window.location.search).get("city");
+      if (initialCity) {
+        cityInput.value = initialCity;
+        loadWeather(initialCity, false);
+      }
+    </script>
   </body>
 </html>
